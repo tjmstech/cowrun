@@ -53,8 +53,8 @@ button,input{font-family:var(--f)}
 .rrow input{font-size:14px;padding:5px 8px;border:2px solid #cfd6fa;border-radius:8px}
 .rnote{font-size:12px;color:#6a7ab0;margin-top:4px;line-height:1.45}
 .rmsg{margin-top:8px;font-weight:700;min-height:1.2em;white-space:pre-wrap}
-</style>
 .admmore{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px;font-size:13px;opacity:.95}
+</style>
 
 </head>
 <body>
@@ -263,7 +263,7 @@ connect();
 })();
 
 /* ---- 관리자 화면 가볍게: 처음엔 학생 화면처럼 위쪽만, [더보기]를 누를 때마다 50개씩 더 ---- */
-let ADM_LIM=20,ADM_MORE=0;
+var ADM_LIM=20,ADM_MORE=0;
 function admCut(view){if(!admin||view.length<=ADM_LIM){ADM_MORE=0;return view;}ADM_MORE=view.length;return view.slice(0,ADM_LIM);}
 function admMoreBtn(L){if(!admin||!ADM_MORE)return;const w=document.createElement('div');w.className='admmore';
   const b=document.createElement('button');b.className='b';b.textContent=`더보기 (+50)`;b.onclick=()=>{ADM_LIM+=50;render(true);};
