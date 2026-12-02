@@ -54,6 +54,8 @@ button,input{font-family:var(--f)}
 .rnote{font-size:12px;color:#6a7ab0;margin-top:4px;line-height:1.45}
 .rmsg{margin-top:8px;font-weight:700;min-height:1.2em;white-space:pre-wrap}
 </style>
+.admmore{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px;font-size:13px;opacity:.95}
+
 </head>
 <body>
 <div class="wrap">
@@ -145,7 +147,10 @@ function render(force){
   let rows=Object.keys(data).map(id=>Object.assign({id},data[id])).filter(r=>r&&typeof r.score==='number');
   rows.sort((a,b)=>b.score-a.score||(a.at||0)-(b.at||0));
   if(!admin){const seen=new Set();rows=rows.filter(r=>{const k=String(r.name);if(seen.has(k))return false;seen.add(k);return true;});rows=rows.slice(0,20);}
-  else{AUDIT_FROM=Math.min(...rows.filter(r=>'rt' in r&&r.at).map(r=>r.at),Infinity);if(AUDIT_FROM===Infinity)AUDIT_FROM=0;rows.forEach(r=>r._a=audit(r));const n=rows.filter(r=>r._a.lv>=1).length;$('auditSum').textContent=`의심 ${rows.filter(r=>r._a.lv===2).length}건 · 확인 필요 ${rows.filter(r=>r._a.lv===1).length}건`;if(suspectOnly)rows=rows.filter(r=>r._a.lv>=1);}
+  else{AUDIT_FROM=Math.min(...rows.filter(r=>'rt' in r&&r.at).map(r=>r.at),Infinity);if(AUDIT_FROM===Infinity)AUDIT_FROM=0;   // 검사는 보이는 기록만 (전체를 한꺼번에 검사하면 기록마다 서버를 불러와서 느려져요). '의심 기록만 보기'를 켜면 전체를 검사해요
+    if(suspectOnly){rows.forEach(r=>r._a=audit(r));rows=rows.filter(r=>r._a.lv>=1);}
+    rows=admCut(rows);if(!suspectOnly)rows.forEach(r=>r._a=audit(r));
+    $('auditSum').textContent=(suspectOnly?'전체에서 ':'보이는 기록 중 ')+`의심 ${rows.filter(r=>r._a.lv===2).length}건 · 확인 필요 ${rows.filter(r=>r._a.lv===1).length}건`;}
   list.textContent='';
   if(!rows.length){list.appendChild(el('div','empty',DB?'아직 등록된 기록이 없어요. 첫 번째 주인공이 되어 보세요!':'config.js에 Firebase 주소가 아직 없어요.'));return;}
   rows.forEach((r,i)=>{
@@ -171,6 +176,7 @@ function render(force){
     }
     list.appendChild(row);
   });
+  admMoreBtn(list);
 }
 
 /* ---- live stream from Firebase Realtime Database ---- */
@@ -213,7 +219,7 @@ $('loginBtn').onclick=async()=>{
     const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(C.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value,returnSecureToken:true})});
     const j=await r.json();
     if(!r.ok||!j.idToken){$('loginErr').textContent='로그인에 실패했어요. 이메일과 비밀번호를 확인해 주세요.';return;}
-    token=j.idToken;admin=true;$('pw').value='';
+    token=j.idToken;admin=true;ADM_LIM=20;$('pw').value='';
     $('login').style.display='none';$('adminBar').style.display='block';$('admBtn').style.display='none';
     document.body.classList.add('admin');render();
   }catch(e){$('loginErr').textContent='로그인 요청을 보내지 못했어요. 인터넷 연결을 확인해 주세요.';}
@@ -255,6 +261,14 @@ connect();
     delete b.dataset.arm;b.textContent='이 학번 삭제';
     try{await req('DELETE','/roster/'+id);msg(`${id} 을(를) 명단에서 지웠어요. 이제 이 학번으로는 시작·가입할 수 없어요.`);}catch(e){msg(e.message);}};
 })();
+
+/* ---- 관리자 화면 가볍게: 처음엔 학생 화면처럼 위쪽만, [더보기]를 누를 때마다 50개씩 더 ---- */
+let ADM_LIM=20,ADM_MORE=0;
+function admCut(view){if(!admin||view.length<=ADM_LIM){ADM_MORE=0;return view;}ADM_MORE=view.length;return view.slice(0,ADM_LIM);}
+function admMoreBtn(L){if(!admin||!ADM_MORE)return;const w=document.createElement('div');w.className='admmore';
+  const b=document.createElement('button');b.className='b';b.textContent=`더보기 (+50)`;b.onclick=()=>{ADM_LIM+=50;render(true);};
+  const a=document.createElement('button');a.className='b gray';a.textContent=`전체 보기`;a.onclick=()=>{ADM_LIM=1e9;render(true);};
+  const s=document.createElement('span');s.textContent=`${ADM_MORE}개 중 ${Math.min(ADM_LIM,ADM_MORE)}개 보는 중`;w.append(s,b,a);L.appendChild(w);}
 </script>
 </body>
 </html>
